@@ -2,6 +2,10 @@
 
 A simple, self-hosted family reward board. Kids earn stars for good habits and chores, then spend them on rewards you choose. Runs on a Raspberry Pi, a Proxmox LXC, or any small Linux box. No accounts, no cloud, no tracking.
 
+![Kids view](screenshots/kids-view.png)
+![Parent mode](screenshots/parent-mode.png)
+![Giving stars](screenshots/give-stars.png)
+
 ## Features
 - One card per child with a live star count and progress toward the next reward
 - Parent mode (PIN-protected): give or take stars with a reason, redeem rewards, manage children and rewards
