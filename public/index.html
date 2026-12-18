@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Star Hunt</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1b1f4b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{--sky:#1b1f4b;--sky2:#2a2f6b;--card:#fff8e7;--ink:#2b2250;--gold:#ffc83d;--gold2:#e89b0c;--mint:#5fd3a6;--rose:#ff6f91;--muted:#6f6a8f}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:#fff;font-family:"Nunito","Trebuchet MS",ui-rounded,system-ui,sans-serif;
+background:radial-gradient(1.5px 1.5px at 12% 18%,#fff8 50%,transparent),radial-gradient(1.5px 1.5px at 78% 9%,#fff8 50%,transparent),radial-gradient(2px 2px at 45% 40%,#fff6 50%,transparent),radial-gradient(1.5px 1.5px at 90% 62%,#fff8 50%,transparent),radial-gradient(1.5px 1.5px at 22% 80%,#fff6 50%,transparent),linear-gradient(#1b1f4b,#2a2f6b);background-attachment:fixed}
+header{display:flex;align-items:center;justify-content:space-between;padding:18px 20px;max-width:1000px;margin:auto}
+h1{font-size:2rem;margin:0;font-weight:900;letter-spacing:.5px}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;padding:10px 16px;font-weight:800}
+button:focus-visible,input:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+.lock{background:#ffffff1f;color:#fff}.lock.on{background:var(--mint);color:var(--ink)}
+main{max-width:1000px;margin:auto;padding:0 16px 60px}
+.kids{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+.kid{background:var(--card);color:var(--ink);border-radius:28px;padding:22px;text-align:center}
+.kid .av{font-size:3rem;line-height:1}
+.kid h2{margin:6px 0 0;font-size:1.4rem}
+.count{font-size:4.5rem;font-weight:900;line-height:1;color:var(--gold2);margin:10px 0 0;transition:transform .25s}
+.count.pop{transform:scale(1.25)}
+.sub{color:var(--muted);font-size:.9rem;margin:2px 0 12px}
+.bar{height:14px;background:#e9dfc3;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--gold2));border-radius:9px;transition:width .5s}
+.next{font-size:.9rem;margin:8px 0 0}
+.acts{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;justify-content:center}
+.give{background:var(--gold);color:var(--ink)}.take{background:#ece3ff;color:var(--ink)}.redeem{background:var(--mint);color:var(--ink)}
+.panel{background:#ffffff14;border-radius:24px;padding:20px;margin-top:22px}
+.panel h3{margin:0 0 12px}
+.rw{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid #ffffff1f}
+.rw:last-child{border:0}
+.cost{color:var(--gold);font-weight:900}
+.hist{list-style:none;margin:0;padding:0;max-height:300px;overflow:auto}
+.hist li{padding:7px 0;border-bottom:1px solid #ffffff14;display:flex;justify-content:space-between;gap:10px}
+.plus{color:var(--gold);font-weight:900}.minus{color:var(--rose);font-weight:900}
+form.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+input{font:inherit;padding:10px 12px;border-radius:12px;border:0;min-width:0;flex:1 1 120px}
+.del{background:transparent;color:#ffffff99;padding:4px 8px}
+dialog{border:0;border-radius:24px;padding:22px;max-width:340px;width:90%;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#0008}
+dialog h3{margin-top:0}.quick{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.quick button{background:#fff;color:var(--ink);border:2px solid #e9dfc3}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--rose);color:#fff;padding:10px 18px;border-radius:14px;font-weight:800;display:none}
+.empty{color:#ffffffbb;text-align:center;padding:30px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><h1>⭐ Star Hunt</h1><div><button id="chg" class="lock" hidden>Change PIN</button> <button id="lock" class="lock">Parent mode</button></div></header>
+<main>
+  <div id="kids" class="kids"></div>
+  <div class="panel"><h3>Rewards</h3><div id="rewards"></div><div id="addReward"></div></div>
+  <div class="panel"><h3>Recent stars</h3><ul id="hist" class="hist"></ul></div>
+  <div id="addKid"></div>
+</main>
+
+<dialog id="dlg"><h3 id="dt"></h3><div id="db"></div><div class="acts"><button class="take" onclick="dlg.close()">Cancel</button></div></dialog>
+<div id="toast" class="toast"></div>
+
+<script>
+let S={kids:[],rewards:[],history:[]}, pin=sessionStorage.getItem('pin')||'', unlocked=!!pin;
+const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const dlg=$('dlg'), prev={};
+const REASONS=['Tidied room','Homework done','Helped out','Kind words','Ate veggies','Went to bed on time'];
+const EMOJI=['🦊','🐼','🦁','🐸','🦄','🐯','🐰','🐙'];
+
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2500)}
+async function api(method,url,body){
+  const r=await fetch(url,{method,headers:{'Content-Type':'application/json','x-pin':pin},body:body?JSON.stringify(body):undefined});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok){ if(r.status===401){lockOut()} toast(j.error||'Something went wrong'); throw 0 }
+  return j;
+}
+function lockOut(){pin='';unlocked=false;sessionStorage.removeItem('pin');render()}
+
+$('lock').onclick=async()=>{
+  if(unlocked){lockOut();return}
+  if(S.needsSetup){
+    const p=prompt('First-time setup: choose a parent PIN (4 to 8 digits)');
+    if(!p)return;
+    try{await api('POST','/api/setup',{pin:p});pin=p;unlocked=true;sessionStorage.setItem('pin',pin);toast('PIN saved');await load()}catch(e){pin=''}
+    return;
+  }
+  const p=prompt('Enter parent PIN');
+  if(!p)return;
+  pin=p;
+  try{await api('POST','/api/verify');unlocked=true;sessionStorage.setItem('pin',pin);render()}catch(e){pin=''}
+};
+$('chg').onclick=async()=>{
+  const p=prompt('New PIN (4 to 8 digits)');
+  if(!p)return;
+  try{await api('POST','/api/pin',{pin:p});pin=p;sessionStorage.setItem('pin',pin);toast('PIN changed')}catch(e){}
+};
+
+function nextReward(stars){return S.rewards.find(r=>r.cost>stars)}
+function render(){
+  $('lock').textContent=unlocked?'Lock parent mode':'Parent mode';
+  $('lock').classList.toggle('on',unlocked);
+  $('chg').hidden=!unlocked;
+  $('kids').innerHTML=S.kids.length?S.kids.map(k=>{
+    const n=nextReward(k.stars), goal=n||S.rewards[S.rewards.length-1];
+    const pct=goal?Math.min(100,Math.round(k.stars/goal.cost*100)):0;
+    const msg=!S.rewards.length?'No rewards set up yet':n?`${n.cost-k.stars} more for ${esc(n.name)}`:'Every reward unlocked!';
+    return `<section class="kid"><div class="av">${esc(k.emoji)}</div><h2>${esc(k.name)}</h2>
+    <div class="count" data-id="${k.id}">${k.stars}</div><div class="sub">stars</div>
+    <div class="bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
+    <p class="next">${msg}</p>
+    ${unlocked?`<div class="acts"><button class="give" onclick="give(${k.id},'${esc(k.name)}')">+ Give stars</button>
+    <button class="take" onclick="takeStar(${k.id})">− 1</button>
+    <button class="redeem" onclick="redeemFor(${k.id})">Redeem</button>
+    <button class="del" onclick="delKid(${k.id},'${esc(k.name)}')" aria-label="Remove ${esc(k.name)}">Remove</button></div>`:''}</section>`}).join('')
+    :`<div class="empty">${unlocked?'Add your first child below to start hunting stars.':(S.needsSetup?'Tap Parent mode to choose a PIN and get started.':'Ask a parent to unlock Parent mode and add a child.')}</div>`;
+  $('rewards').innerHTML=S.rewards.length?S.rewards.map(r=>`<div class="rw"><span>${esc(r.name)}</span><span><span class="cost">⭐ ${r.cost}</span>${unlocked?` <button class="del" onclick="delReward(${r.id})" aria-label="Delete ${esc(r.name)}">✕</button>`:''}</span></div>`).join(''):'<div class="sub">No rewards yet.</div>';
+  $('hist').innerHTML=S.history.length?S.history.map(h=>`<li><span>${esc(h.kid)}: ${esc(h.reason||'Star')}</span><span class="${h.delta>0?'plus':'minus'}">${h.delta>0?'+':''}${h.delta}</span></li>`).join(''):'<li>Nothing yet.</li>';
+  $('addReward').innerHTML=unlocked?`<form class="row" onsubmit="addReward(event)"><input id="rn" placeholder="New reward (e.g. Movie night)" required><input id="rc" type="number" min="1" placeholder="Stars" style="max-width:100px" required><button class="give">Add reward</button></form>`:'';
+  $('addKid').innerHTML=unlocked?`<div class="panel"><h3>Add a child</h3><form class="row" onsubmit="addKid(event)"><select id="ke" style="font-size:1.4rem;border-radius:12px;border:0">${EMOJI.map(e=>`<option>${e}</option>`).join('')}</select><input id="kn" placeholder="Name" required><button class="give">Add child</button></form></div>`:'';
+  S.kids.forEach(k=>{ if(prev[k.id]!==undefined&&prev[k.id]!==k.stars){const el=document.querySelector(`.count[data-id="${k.id}"]`);el&&(el.classList.add('pop'),setTimeout(()=>el.classList.remove('pop'),300))} prev[k.id]=k.stars });
+}
+async function load(){S=await (await fetch('/api/state')).json();render()}
+
+function give(id,name){
+  $('dt').textContent='Give stars to '+name;
+  $('db').innerHTML=`<div class="quick">${REASONS.map(r=>`<button data-r="${r}">${r}</button>`).join('')}</div>
+  <form class="row" id="gf"><input id="gn" type="number" value="1" min="1" max="20" style="max-width:80px"><input id="gr" placeholder="Reason"><button class="give">Give</button></form>`;
+  $('db').querySelectorAll('.quick button').forEach(b=>b.onclick=()=>{$('gr').value=b.dataset.r});
+  $('gf').onsubmit=async e=>{e.preventDefault();await api('POST','/api/stars',{kid_id:id,delta:+$('gn').value,reason:$('gr').value});dlg.close()};
+  dlg.showModal();
+}
+const takeStar=id=>{const r=prompt('Reason for taking 1 star?','');if(r!==null)api('POST','/api/stars',{kid_id:id,delta:-1,reason:r})};
+function redeemFor(id){
+  const k=S.kids.find(x=>x.id===id);
+  $('dt').textContent=`Redeem for ${k.name} (${k.stars} stars)`;
+  $('db').innerHTML=S.rewards.map(r=>`<div class="rw" style="border-color:#e9dfc3"><span>${esc(r.name)} · ⭐ ${r.cost}</span><button class="redeem" ${k.stars<r.cost?'disabled style="opacity:.4"':''} data-id="${r.id}">Redeem</button></div>`).join('')||'<p>Add a reward first.</p>';
+  $('db').querySelectorAll('button[data-id]').forEach(b=>b.onclick=async()=>{await api('POST','/api/redeem',{kid_id:id,reward_id:+b.dataset.id});dlg.close();toast('Reward redeemed! 🎉')});
+  dlg.showModal();
+}
+const delKid=(id,n)=>confirm(`Remove ${n} and all their stars?`)&&api('DELETE','/api/kids/'+id);
+const delReward=id=>api('DELETE','/api/rewards/'+id);
+const addKid=e=>{e.preventDefault();api('POST','/api/kids',{name:$('kn').value,emoji:$('ke').value})};
+const addReward=e=>{e.preventDefault();api('POST','/api/rewards',{name:$('rn').value,cost:$('rc').value})};
+
+load();
+new EventSource('/api/events').onmessage=load;
+</script>
+</body>
+</html>
