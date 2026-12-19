@@ -86,6 +86,12 @@ app.post('/api/kids', parent, (req, res) => {
   db.prepare('INSERT INTO kids(name,emoji) VALUES(?,?)').run(name, String(req.body.emoji || '🦊').slice(0, 8));
   done(res);
 });
+app.patch('/api/kids/:id', parent, (req, res) => {
+  const name = String(req.body.name || '').trim().slice(0, 30);
+  if (!name) return res.status(400).json({ error: 'Name is required' });
+  db.prepare('UPDATE kids SET name=?, emoji=? WHERE id=?').run(name, String(req.body.emoji || '🦊').slice(0, 8), req.params.id);
+  done(res);
+});
 app.delete('/api/kids/:id', parent, (req, res) => {
   db.prepare('DELETE FROM ledger WHERE kid_id=?').run(req.params.id);
   db.prepare('DELETE FROM kids WHERE id=?').run(req.params.id);
