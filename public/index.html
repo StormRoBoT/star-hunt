@@ -39,6 +39,8 @@ main{max-width:1000px;margin:auto;padding:0 16px 60px}
 form.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 input{font:inherit;padding:10px 12px;border-radius:12px;border:0;min-width:0;flex:1 1 120px}
 .del{background:transparent;color:#ffffff99;padding:4px 8px}
+.kid .del{background:#fbe3ea;color:#a3284b;padding:10px 16px}
+.kid .edit{background:#e4e8ff;color:var(--ink)}
 dialog{border:0;border-radius:24px;padding:22px;max-width:340px;width:90%;background:var(--card);color:var(--ink)}
 dialog::backdrop{background:#0008}
 dialog h3{margin-top:0}.quick{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
@@ -111,6 +113,7 @@ function render(){
     ${unlocked?`<div class="acts"><button class="give" onclick="give(${k.id},'${esc(k.name)}')">+ Give stars</button>
     <button class="take" onclick="takeStar(${k.id})">− 1</button>
     <button class="redeem" onclick="redeemFor(${k.id})">Redeem</button>
+    <button class="edit" onclick="editKid(${k.id})">Edit</button>
     <button class="del" onclick="delKid(${k.id},'${esc(k.name)}')" aria-label="Remove ${esc(k.name)}">Remove</button></div>`:''}</section>`}).join('')
     :`<div class="empty">${unlocked?'Add your first child below to start hunting stars.':(S.needsSetup?'Tap Parent mode to choose a PIN and get started.':'Ask a parent to unlock Parent mode and add a child.')}</div>`;
   $('rewards').innerHTML=S.rewards.length?S.rewards.map(r=>`<div class="rw"><span>${esc(r.name)}</span><span><span class="cost">⭐ ${r.cost}</span>${unlocked?` <button class="del" onclick="delReward(${r.id})" aria-label="Delete ${esc(r.name)}">✕</button>`:''}</span></div>`).join(''):'<div class="sub">No rewards yet.</div>';
@@ -135,6 +138,13 @@ function redeemFor(id){
   $('dt').textContent=`Redeem for ${k.name} (${k.stars} stars)`;
   $('db').innerHTML=S.rewards.map(r=>`<div class="rw" style="border-color:#e9dfc3"><span>${esc(r.name)} · ⭐ ${r.cost}</span><button class="redeem" ${k.stars<r.cost?'disabled style="opacity:.4"':''} data-id="${r.id}">Redeem</button></div>`).join('')||'<p>Add a reward first.</p>';
   $('db').querySelectorAll('button[data-id]').forEach(b=>b.onclick=async()=>{await api('POST','/api/redeem',{kid_id:id,reward_id:+b.dataset.id});dlg.close();toast('Reward redeemed! 🎉')});
+  dlg.showModal();
+}
+function editKid(id){
+  const k=S.kids.find(x=>x.id===id);
+  $('dt').textContent='Edit '+k.name;
+  $('db').innerHTML=`<form class="row" id="ef"><select id="ee" style="font-size:1.4rem;border-radius:12px;border:0">${EMOJI.map(e=>`<option ${e===k.emoji?'selected':''}>${e}</option>`).join('')}</select><input id="en" value="${esc(k.name)}" maxlength="30" required><button class="give">Save</button></form>`;
+  $('ef').onsubmit=async e=>{e.preventDefault();await api('PATCH','/api/kids/'+id,{name:$('en').value,emoji:$('ee').value});dlg.close()};
   dlg.showModal();
 }
 const delKid=(id,n)=>confirm(`Remove ${n} and all their stars?`)&&api('DELETE','/api/kids/'+id);
