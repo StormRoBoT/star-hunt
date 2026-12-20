@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 
-# Copyright (c) 2021-2026 community-scripts ORG
+# Copyright (c) 2026 Ajwad
 # Author: Ajwad (StormRoBoT)
-# License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
+# License: MIT | https://github.com/StormRoBoT/star-hunt/blob/main/LICENSE
 # Source: https://github.com/StormRoBoT/star-hunt
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
