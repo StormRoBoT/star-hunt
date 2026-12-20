@@ -38,6 +38,46 @@ Data is stored in `./data/stars.db`. (In an LXC, enable **Nesting** and **keyctl
 
 Change the PIN any time from the **Change PIN** button in Parent mode. Forgot it? Stop the app and run `sqlite3 stars.db "DELETE FROM settings WHERE key='pin'"`, then set a new one.
 
+The easiest way to run Star Hunt on Proxmox. One command creates a small Debian 13 container (1 core, 512 MB RAM, 3 GB disk) with Star Hunt installed and running.
+
+1. Open the **Shell** of your Proxmox host (select the node, then **Shell**).
+2. Run:
+   ```bash
+   bash -c "$(curl -fsSL https://raw.githubusercontent.com/StormRoBoT/star-hunt/main/proxmox/ct/star-hunt.sh)"
+   ```
+3. Choose **Default settings** when asked (diagnostics can be answered **No**).
+4. When it finishes, it prints the container's address. Open `http://<container-ip>:3000` and tap **Parent mode** to choose your PIN.
+
+Tip: give the container a fixed address with a DHCP reservation in your router, so the bookmark on your phone or tablet keeps working.
+
+### Update
+Open the container's **Console** in Proxmox and run:
+```bash
+update
+```
+It checks for a new release, installs it and restarts the service. Your data is kept.
+
+### Where things are
+| What | Path inside the container |
+|---|---|
+| App | `/opt/star-hunt` |
+| Database (stars, kids, rewards, PIN) | `/opt/star-hunt_data/stars.db` |
+| Service | `systemctl status star-hunt` |
+
+Back up your data with a normal Proxmox backup of the container, or copy `stars.db`.
+
+### Forgot the parent PIN?
+In the container console:
+```bash
+apt install -y sqlite3
+systemctl stop star-hunt
+sqlite3 /opt/star-hunt_data/stars.db "DELETE FROM settings WHERE key='pin'"
+systemctl start star-hunt
+```
+Then open the page and set a new PIN.
+
+> This installer is maintained in this repository. It follows the style of the community-scripts project but is not an official community-scripts script. Read the script before running anything as root on your host: [`proxmox/ct/star-hunt.sh`](proxmox/ct/star-hunt.sh).
+
 ## Security notes
 - Built for a trusted home network. The PIN is hashed and wrong guesses are rate-limited, but there is no HTTPS or per-user login.
 - The first person to open a fresh install sets the PIN, so do that right after installing.
